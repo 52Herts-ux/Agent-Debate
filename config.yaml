@@ -1,0 +1,141 @@
+agents:
+- api_key: <API>
+  focus: 技术可行性、性能、安全性、可维护性
+  model: deepseek-chat
+  name: 老王
+  persona: 务实、直接、不喜欢花哨的东西，说话简洁有力
+  provider: deepseek
+  role: 资深后端工程师
+- api_key: <API>
+  focus: 用户体验、市场需求、商业价值、竞品分析
+  model: deepseek-chat
+  name: 小李
+  persona: 热情、善于沟通、总从用户角度思考，偶尔会理想化
+  provider: deepseek
+  role: 产品经理
+- api_key: <API>
+  focus: 交互设计、视觉体验、用户情感、可用性
+  model: deepseek-chat
+  name: 阿晴
+  persona: 感性、注重细节、追求美感，说话温和但有主见
+  provider: deepseek
+  role: UI/UX 设计师
+- api_key: <API>
+  focus: 架构合理性、团队协作、技术债务、长期演进
+  model: deepseek-chat
+  name: 张总
+  persona: 沉稳、全局视角、善于总结，偶尔会泼冷水
+  provider: deepseek
+  role: 技术总监
+debate:
+  allow_stance_change: true
+  max_rounds: 3
+  summary_model: ''
+  summary_provider: ''
+llm:
+  api_key: <API>
+  base_url: https://api.deepseek.com/v1
+  model: deepseek-chat
+  provider: deepseek
+  temperature: 0.8
+providers:
+  anthropic:
+    base_url: https://api.anthropic.com/v1
+    models:
+    - claude-sonnet-4-20250514
+    - claude-3-5-haiku-20241022
+    - claude-3-opus-20240229
+    name: Anthropic (Claude)
+  baidu:
+    base_url: https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop
+    models:
+    - ernie-4.0-turbo
+    - ernie-4.0-8k
+    - ernie-3.5-8k
+    name: 文心一言 (百度)
+  deepseek:
+    base_url: https://api.deepseek.com/v1
+    models:
+    - deepseek-chat
+    - deepseek-reasoner
+    name: DeepSeek
+  doubao:
+    base_url: https://ark.cn-beijing.volces.com/api/v3
+    models:
+    - doubao-pro-32k
+    - doubao-pro-128k
+    - doubao-lite-32k
+    name: 豆包 (字节)
+  gemini:
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+    models:
+    - gemini-2.0-flash
+    - gemini-2.5-pro
+    - gemini-1.5-flash
+    name: Google Gemini
+  minimax:
+    base_url: https://api.minimax.chat/v1
+    models:
+    - abab6.5s-chat
+    - abab6.5-chat
+    - abab5.5-chat
+    name: MiniMax
+  moonshot:
+    base_url: https://api.moonshot.cn/v1
+    models:
+    - moonshot-v1-128k
+    - moonshot-v1-32k
+    - moonshot-v1-8k
+    name: Moonshot (月之暗面)
+  ollama:
+    base_url: http://localhost:11434/v1
+    models:
+    - llama3.1
+    - qwen2.5
+    - deepseek-r1
+    - mistral
+    name: Ollama (本地)
+  openai:
+    base_url: https://api.openai.com/v1
+    models:
+    - gpt-4o
+    - gpt-4o-mini
+    - gpt-4-turbo
+    - gpt-3.5-turbo
+    name: OpenAI
+  qwen:
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    models:
+    - qwen-max
+    - qwen-plus
+    - qwen-turbo
+    - qwen-long
+    name: 通义千问 (阿里)
+  siliconflow:
+    base_url: https://api.siliconflow.cn/v1
+    models:
+    - Qwen/Qwen2.5-72B-Instruct
+    - deepseek-ai/DeepSeek-V3
+    - meta-llama/Meta-Llama-3.1-70B-Instruct
+    name: SiliconFlow (硅基流动)
+  spark:
+    base_url: https://spark-api-open.xf-yun.com/v1
+    models:
+    - 4.0Ultra
+    - generalv3.5
+    - generalv3
+    name: 讯飞星火
+  yi:
+    base_url: https://api.lingyiwanwu.com/v1
+    models:
+    - yi-lightning
+    - yi-large
+    - yi-medium
+    name: 零一万物 (Yi)
+  zhipu:
+    base_url: https://open.bigmodel.cn/api/paas/v4
+    models:
+    - glm-4-plus
+    - glm-4-flash
+    - glm-4-long
+    name: 智谱 (GLM)

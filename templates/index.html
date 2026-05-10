@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Debate — 多Agent讨论群</title>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --bg-card: #1a1a24;
+    --bg-hover: #22223a;
+    --border: #2a2a3e;
+    --text: #e8e8f0;
+    --text-dim: #8888aa;
+    --accent: #6c5ce7;
+    --accent-light: #a29bfe;
+    --green: #00cec9;
+    --yellow: #fdcb6e;
+    --red: #ff6b6b;
+    --orange: #e17055;
+    --blue: #74b9ff;
+    --pink: #fd79a8;
+    --radius: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Layout */
+  .app { display: flex; height: 100vh; }
+  .sidebar {
+    width: 300px;
+    min-width: 300px;
+    background: var(--bg-card);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .main { flex: 1; display: flex; flex-direction: column; }
+
+  /* Sidebar Header */
+  .sidebar-header {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-header h1 {
+    font-size: 20px;
+    background: linear-gradient(135deg, var(--accent-light), var(--pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+  }
+  .sidebar-header p { font-size: 12px; color: var(--text-dim); }
+
+  /* Agent Cards */
+  .agent-list { padding: 12px; flex: 1; overflow-y: auto; }
+  .agent-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 10px;
+    transition: all 0.2s;
+    cursor: default;
+  }
+  .agent-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .agent-card .agent-name {
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .agent-card .agent-role { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .agent-card .agent-provider {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--bg-hover);
+    color: var(--accent-light);
+  }
+  .agent-card .agent-focus { font-size: 12px; color: var(--text-dim); margin-top: 8px; line-height: 1.5; }
+
+  /* Color dots for agents */
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dot-0 { background: var(--blue); }
+  .dot-1 { background: var(--green); }
+  .dot-2 { background: var(--pink); }
+  .dot-3 { background: var(--yellow); }
+  .dot-4 { background: var(--orange); }
+  .dot-5 { background: var(--accent-light); }
+
+  /* Settings button */
+  .sidebar-footer {
+    padding: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-settings {
+    width: 100%;
+    padding: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+  .btn-settings:hover { border-color: var(--accent); color: var(--text); }
+
+  /* Main Header */
+  .main-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .phase-indicator {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .phase-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--border);
+    transition: all 0.3s;
+  }
+  .phase-dot.active { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .phase-dot.done { background: var(--green); }
+  .phase-label { font-size: 13px; color: var(--text-dim); margin-left: 8px; }
+
+  /* Debate Feed */
+  .feed {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    scroll-behavior: smooth;
+  }
+  .feed::-webkit-scrollbar { width: 6px; }
+  .feed::-webkit-scrollbar-track { background: transparent; }
+  .feed::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Welcome */
+  .welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    text-align: center;
+    color: var(--text-dim);
+  }
+  .welcome-icon { font-size: 64px; margin-bottom: 16px; }
+  .welcome h2 { font-size: 22px; color: var(--text); margin-bottom: 8px; }
+  .welcome p { font-size: 14px; max-width: 400px; line-height: 1.6; }
+
+  /* Phase Banner */
+  .phase-banner {
+    text-align: center;
+    padding: 16px;
+    margin: 16px 0;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, rgba(108,92,231,0.15), rgba(253,121,168,0.1));
+    border: 1px solid rgba(108,92,231,0.3);
+  }
+  .phase-banner h3 { font-size: 16px; margin-bottom: 4px; }
+  .phase-banner p { font-size: 12px; color: var(--text-dim); }
+
+  /* Message Bubble */
+  .message {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    animation: fadeIn 0.4s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .msg-avatar {
+    width: 40px; height: 40px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; color: #fff;
+    flex-shrink: 0;
+  }
+  .msg-body { flex: 1; min-width: 0; }
+  .msg-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .msg-name { font-size: 14px; font-weight: 600; }
+  .msg-role { font-size: 11px; color: var(--text-dim); }
+  .msg-provider { font-size: 10px; padding: 1px 6px; border-radius: 10px; background: var(--bg-hover); color: var(--accent-light); }
+  .msg-challenge { font-size: 10px; padding: 1px 6px; border-radius: 10px; background: rgba(255,107,107,0.15); color: var(--red); }
+  .msg-content {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 0 var(--radius) var(--radius) var(--radius);
+    padding: 12px 16px;
+    font-size: 14px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .msg-content.challenge { border-color: rgba(255,107,107,0.3); }
+
+  /* Thinking indicator */
+  .thinking {
+    display: flex; gap: 12px; margin-bottom: 16px;
+    animation: fadeIn 0.3s ease;
+  }
+  .thinking-dots { display: flex; gap: 4px; padding: 12px 16px; }
+  .thinking-dots span {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-dim);
+    animation: blink 1.4s infinite;
+  }
+  .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100% { opacity: 0.3; } 40% { opacity: 1; } }
+
+  /* Summary */
+  .summary-box {
+    background: linear-gradient(135deg, rgba(0,206,201,0.08), rgba(108,92,231,0.08));
+    border: 1px solid rgba(0,206,201,0.3);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-top: 16px;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .summary-box h3 { margin-bottom: 12px; color: var(--green); }
+
+  /* Markdown-like rendering in summary */
+  .summary-box h4 { margin: 12px 0 6px; color: var(--accent-light); }
+  .summary-box ul { padding-left: 20px; }
+  .summary-box li { margin-bottom: 4px; }
+  .summary-box strong { color: var(--text); }
+
+  /* Input Bar */
+  .input-bar {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-card);
+  }
+  .input-row { display: flex; gap: 10px; }
+  .input-field {
+    flex: 1;
+    padding: 12px 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-field:focus { border-color: var(--accent); }
+  .input-field::placeholder { color: var(--text-dim); }
+  .btn-send {
+    padding: 12px 24px;
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-send:hover { background: var(--accent-light); }
+  .btn-send:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Settings Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 600px;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 24px;
+  }
+  .modal h2 { margin-bottom: 20px; font-size: 18px; }
+  .modal-section { margin-bottom: 20px; }
+  .modal-section h3 { font-size: 14px; color: var(--accent-light); margin-bottom: 10px; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+  .form-group input, .form-group select {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+  .form-row { display: flex; gap: 12px; }
+  .form-row .form-group { flex: 1; }
+  .btn-close-modal {
+    float: right;
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: 20px;
+    cursor: pointer;
+  }
+  .btn-save {
+    padding: 10px 24px;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 12px;
+  }
+
+  /* Error */
+  .error-msg {
+    background: rgba(255,107,107,0.1);
+    border: 1px solid rgba(255,107,107,0.3);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    color: var(--red);
+    margin: 16px 0;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h1>🤖 Agent Debate</h1>
+      <p>多Agent讨论群 · 实时辩论</p>
+    </div>
+    <div class="agent-list" id="agentList"></div>
+    <div class="sidebar-footer">
+      <button class="btn-settings" onclick="openSettings()">⚙️ 设置</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="main-header">
+      <div class="phase-indicator" id="phaseIndicator" style="display:none;">
+        <div class="phase-dot" data-phase="1"></div>
+        <div class="phase-dot" data-phase="2"></div>
+        <div class="phase-dot" data-phase="3"></div>
+        <div class="phase-dot" data-phase="4"></div>
+        <span class="phase-label" id="phaseLabel"></span>
+      </div>
+    </div>
+
+    <div class="feed" id="feed">
+      <div class="welcome" id="welcome">
+        <div class="welcome-icon">💬</div>
+        <h2>发起一场讨论</h2>
+        <p>输入你的问题，来自不同AI供应商的Agent们将各自思考、互相辩论，最终给你一个综合方案。</p>
+      </div>
+    </div>
+
+    <div class="input-bar">
+      <div class="input-row" style="margin-bottom:8px;">
+        <input class="input-field" id="contextInput" placeholder="背景信息（可选，帮助Agent更好理解问题）..." style="font-size:12px;padding:8px 12px;">
+      </div>
+      <div class="input-row">
+        <input class="input-field" id="questionInput" placeholder="输入你的问题..." onkeydown="if(event.key==='Enter'&&!event.shiftKey)startDebate()">
+        <button class="btn-send" id="btnSend" onclick="startDebate()">发送</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <button class="btn-close-modal" onclick="closeSettings()">✕</button>
+    <h2>⚙️ 设置</h2>
+    <div id="settingsContent"></div>
+    <button class="btn-save" onclick="saveSettings()">保存</button>
+  </div>
+</div>
+
+<script>
+const AGENT_COLORS = ['#74b9ff','#00cec9','#fd79a8','#fdcb6e','#e17055','#a29bfe','#55efc4','#fab1a0'];
+const PROVIDER_ICONS = {
+  openai: '🟢', deepseek: '🔵', anthropic: '🟠', gemini: '🔴',
+  qwen: '🟣', doubao: '🟡', moonshot: '🌙', zhipu: '🧠',
+  baidu: '🅱️', spark: '⭐', minimax: 'Ⓜ️', yi: '🔮',
+  ollama: '🦙', siliconflow: '💎'
+};
+
+let appConfig = null;
+let isRunning = false;
+
+// Load config
+async function loadConfig() {
+  const resp = await fetch('/api/config');
+  appConfig = await resp.json();
+  renderAgentList();
+}
+
+function renderAgentList() {
+  const list = document.getElementById('agentList');
+  list.innerHTML = appConfig.agents.map((a, i) => `
+    <div class="agent-card">
+      <div class="agent-name">
+        <span class="dot dot-${i}"></span>
+        ${a.name}
+      </div>
+      <div class="agent-role">${a.role}</div>
+      <span class="agent-provider">${PROVIDER_ICONS[a.provider]||'🤖'} ${a.provider_name || a.provider} · ${a.model}</span>
+      <div class="agent-focus">${a.focus}</div>
+    </div>
+  `).join('');
+}
+
+// Start debate
+async function startDebate() {
+  const input = document.getElementById('questionInput');
+  const question = input.value.trim();
+  if (!question || isRunning) return;
+
+  isRunning = true;
+  document.getElementById('btnSend').disabled = true;
+  input.value = '';
+
+  // Clear feed (welcome div is inside feed, already removed by clearing innerHTML)
+  const feed = document.getElementById('feed');
+  feed.innerHTML = '';
+
+  // Show phase indicator
+  const pi = document.getElementById('phaseIndicator');
+  pi.style.display = 'flex';
+  resetPhases();
+
+  // Start debate
+  let debate_id;
+  try {
+    const resp = await fetch('/api/debate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({question, context: document.getElementById('contextInput').value.trim()})
+    });
+    const result = await resp.json();
+    if (!resp.ok || result.error) {
+      addError(result.error || '请求失败');
+      resetUI();
+      return;
+    }
+    debate_id = result.debate_id;
+  } catch (err) {
+    addError('网络请求失败：' + err.message);
+    resetUI();
+    return;
+  }
+
+  // SSE stream
+  const es = new EventSource(`/api/debate/${debate_id}/stream`);
+  let currentThinking = null;
+
+  es.onopen = () => {
+    console.log('[SSE] 连接已建立');
+  };
+
+  es.onmessage = (e) => {
+    let data;
+    try {
+      data = JSON.parse(e.data);
+    } catch (err) {
+      console.error('[SSE] JSON 解析错误:', err, e.data);
+      return;
+    }
+    console.log('[SSE] 收到事件:', data.type, data);
+
+    if (data.type === 'ping') return;
+
+    if (data.type === 'start') {
+      addQuestionBubble(data.question, data.agents);
+    }
+    else if (data.type === 'phase') {
+      setPhase(data.phase);
+      addPhaseBanner(data);
+    }
+    else if (data.type === 'thinking') {
+      currentThinking = addThinking(data);
+    }
+    else if (data.type === 'message') {
+      if (currentThinking) {
+        currentThinking.remove();
+        currentThinking = null;
+      }
+      addMessage(data);
+    }
+    else if (data.type === 'summary') {
+      if (currentThinking) { currentThinking.remove(); currentThinking = null; }
+      addSummary(data.content);
+    }
+    else if (data.type === 'done') {
+      es.close();
+      resetUI();
+      setPhase(4);
+    }
+    else if (data.type === 'error') {
+      es.close();
+      addError(data.message);
+      resetUI();
+    }
+  };
+
+  es.onerror = (err) => {
+    console.error('[SSE] 连接错误:', err);
+    es.close();
+    if (isRunning) {
+      addError('连接中断，请检查服务器是否正常运行');
+      resetUI();
+    }
+  };
+}
+
+function resetUI() {
+  isRunning = false;
+  document.getElementById('btnSend').disabled = false;
+  document.getElementById('questionInput').focus();
+}
+
+function addQuestionBubble(question, agents) {
+  const feed = document.getElementById('feed');
+  feed.innerHTML += `
+    <div class="message">
+      <div class="msg-avatar" style="background:linear-gradient(135deg,var(--accent),var(--pink))">Q</div>
+      <div class="msg-body">
+        <div class="msg-header">
+          <span class="msg-name">你的问题</span>
+          <span class="msg-role">${agents.length} 位Agent参与讨论</span>
+        </div>
+        <div class="msg-content">${escHtml(question)}</div>
+      </div>
+    </div>`;
+  scrollFeed();
+}
+
+function addPhaseBanner(data) {
+  const feed = document.getElementById('feed');
+  feed.innerHTML += `
+    <div class="phase-banner">
+      <h3>${data.title}</h3>
+      ${data.desc ? `<p>${data.desc}</p>` : ''}
+    </div>`;
+  scrollFeed();
+}
+
+function addThinking(data) {
+  const feed = document.getElementById('feed');
+  const el = document.createElement('div');
+  el.className = 'thinking';
+  const color = data.index >= 0 ? AGENT_COLORS[data.index % AGENT_COLORS.length] : 'var(--accent)';
+  el.innerHTML = `
+    <div class="msg-avatar" style="background:${color}">${data.agent[0]}</div>
+    <div class="msg-body">
+      <div class="msg-header">
+        <span class="msg-name">${data.agent}</span>
+        <span class="msg-role">${data.role}</span>
+        ${data.provider ? `<span class="msg-provider">${PROVIDER_ICONS[data.provider]||'🤖'} ${data.provider}</span>` : ''}
+      </div>
+      <div class="thinking-dots"><span></span><span></span><span></span></div>
+    </div>`;
+  feed.appendChild(el);
+  scrollFeed();
+  return el;
+}
+
+function addMessage(data) {
+  const feed = document.getElementById('feed');
+  const color = data.index >= 0 ? AGENT_COLORS[data.index % AGENT_COLORS.length] : 'var(--accent)';
+  const challengeClass = data.is_challenge ? 'challenge' : '';
+  feed.innerHTML += `
+    <div class="message">
+      <div class="msg-avatar" style="background:${color}">${data.agent[0]}</div>
+      <div class="msg-body">
+        <div class="msg-header">
+          <span class="msg-name">${data.agent}</span>
+          <span class="msg-role">${data.role}</span>
+          <span class="msg-provider">${PROVIDER_ICONS[data.provider]||'🤖'} ${data.provider}</span>
+          ${data.is_challenge ? '<span class="msg-challenge">⚔️ 有分歧</span>' : ''}
+        </div>
+        <div class="msg-content ${challengeClass}">${escHtml(data.content)}</div>
+      </div>
+    </div>`;
+  scrollFeed();
+}
+
+function addSummary(content) {
+  const feed = document.getElementById('feed');
+  feed.innerHTML += `
+    <div class="summary-box">${renderMarkdown(content)}</div>`;
+  scrollFeed();
+}
+
+function addError(msg) {
+  const feed = document.getElementById('feed');
+  feed.innerHTML += `<div class="error-msg">❌ 错误：${escHtml(msg)}</div>`;
+  scrollFeed();
+}
+
+function scrollFeed() {
+  const feed = document.getElementById('feed');
+  requestAnimationFrame(() => feed.scrollTop = feed.scrollHeight);
+}
+
+function resetPhases() {
+  document.querySelectorAll('.phase-dot').forEach(d => {
+    d.classList.remove('active', 'done');
+  });
+  document.getElementById('phaseLabel').textContent = '';
+}
+
+function setPhase(n) {
+  document.querySelectorAll('.phase-dot').forEach(d => {
+    const p = parseInt(d.dataset.phase);
+    d.classList.toggle('done', p < n);
+    d.classList.toggle('active', p === n);
+  });
+  const labels = ['', '独立思考', '交叉辩论', '最终立场', '讨论总结'];
+  document.getElementById('phaseLabel').textContent = labels[n] || '';
+}
+
+// Settings
+function openSettings() {
+  const modal = document.getElementById('settingsModal');
+  modal.classList.add('show');
+  renderSettings();
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('show');
+}
+
+function renderSettings() {
+  const c = document.getElementById('settingsContent');
+  let html = '';
+
+  // Global LLM
+  html += `<div class="modal-section">
+    <h3>全局默认 LLM</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>供应商</label>
+        <select id="cfg-provider">${Object.entries(appConfig.providers).map(([k,v]) =>
+          `<option value="${k}" ${k===(appConfig.llm?.provider||'openai')?'selected':''}>${v.name}</option>`
+        ).join('')}</select>
+      </div>
+      <div class="form-group">
+        <label>模型</label>
+        <input id="cfg-model" value="${appConfig.llm?.model||''}">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>API Key</label>
+      <input id="cfg-apikey" type="password" placeholder="留空则用环境变量" value="">
+    </div>
+  </div>`;
+
+  // Rounds
+  html += `<div class="modal-section">
+    <h3>讨论设置</h3>
+    <div class="form-group">
+      <label>辩论轮数</label>
+      <input id="cfg-rounds" type="number" min="1" max="5" value="${appConfig.max_rounds||3}">
+    </div>
+  </div>`;
+
+  // Agents
+  html += `<div class="modal-section"><h3>Agent 配置</h3>`;
+  appConfig.agents.forEach((a, i) => {
+    html += `
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px;">
+      <div class="form-row">
+        <div class="form-group"><label>名字</label><input class="ag-name" value="${a.name}"></div>
+        <div class="form-group"><label>角色</label><input class="ag-role" value="${a.role}"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>供应商</label>
+          <select class="ag-provider" onchange="onProviderChange(this,${i})">
+            ${Object.entries(appConfig.providers).map(([k,v]) =>
+              `<option value="${k}" ${k===a.provider?'selected':''}>${v.name}</option>`
+            ).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>模型</label>
+          <input class="ag-model" list="models-${i}" value="${a.model}">
+          <datalist id="models-${i}">
+            ${(a.available_models||[]).map(m=>`<option value="${m}">`).join('')}
+          </datalist>
+        </div>
+      </div>
+      <div class="form-group"><label>性格</label><input class="ag-persona" value="${a.persona}"></div>
+      <div class="form-group"><label>关注点</label><input class="ag-focus" value="${a.focus}"></div>
+      <div class="form-group"><label>API Key（留空用环境变量）</label><input class="ag-apikey" type="password" placeholder="留空"></div>
+    </div>`;
+  });
+  html += '</div>';
+
+  c.innerHTML = html;
+}
+
+function onProviderChange(sel, idx) {
+  const provider = sel.value;
+  const models = appConfig.providers[provider]?.models || [];
+  const dl = document.getElementById(`models-${idx}`);
+  if (dl) dl.innerHTML = models.map(m => `<option value="${m}">`).join('');
+}
+
+async function saveSettings() {
+  const agents = [];
+  document.querySelectorAll('.modal-section:last-child > div').forEach((el, i) => {
+    agents.push({
+      name: el.querySelector('.ag-name').value,
+      role: el.querySelector('.ag-role').value,
+      persona: el.querySelector('.ag-persona').value,
+      focus: el.querySelector('.ag-focus').value,
+      provider: el.querySelector('.ag-provider').value,
+      model: el.querySelector('.ag-model').value,
+      api_key: el.querySelector('.ag-apikey').value,
+    });
+  });
+
+  await fetch('/api/config', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      agents,
+      llm: {
+        provider: document.getElementById('cfg-provider').value,
+        model: document.getElementById('cfg-model').value,
+        api_key: document.getElementById('cfg-apikey').value,
+      },
+      debate: {
+        max_rounds: parseInt(document.getElementById('cfg-rounds').value) || 3,
+      }
+    })
+  });
+
+  await loadConfig();
+  closeSettings();
+}
+
+// Helpers
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+function renderMarkdown(md) {
+  return md
+    .replace(/^### (.+)$/gm, '<h4>$1</h4>')
+    .replace(/^#### (.+)$/gm, '<h4>$1</h4>')
+    .replace(/^\*\*(.+?)\*\*$/gm, '<h4>$1</h4>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>[\s\S]*?<\/li>)/g, function(m) { return '<ul>' + m + '</ul>'; })
+    .replace(/<\/ul>\s*<ul>/g, '')
+    .replace(/\n\n/g, '<br><br>')
+    .replace(/\n/g, '<br>');
+}
+
+// Init
+loadConfig();
+</script>
+</body>
+</html>
